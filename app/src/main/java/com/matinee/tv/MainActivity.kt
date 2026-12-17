@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MatineeRoot(appContainer: AppContainer) {
     var initialRouteResolved by remember { mutableStateOf(false) }
+    var inOnboarding by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(NavTab.HOME) }
     val detailStack = remember { mutableStateListOf<DetailDestination>() }
     var activePlayback by remember { mutableStateOf<PlayerLaunchRequest?>(null) }
@@ -96,7 +97,8 @@ private fun MatineeRoot(appContainer: AppContainer) {
     var updateDownloadJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
-        appContainer.credentialManager.hasEasynewsCredentialsFlow.first()
+        val hasEasynews = appContainer.credentialManager.hasEasynewsCredentialsFlow.first()
+        inOnboarding = !hasEasynews
         initialRouteResolved = true
     }
 
@@ -141,14 +143,16 @@ private fun MatineeRoot(appContainer: AppContainer) {
         return
     }
 
-    if (!settingsState.isEasynewsConnected) {
+    if (inOnboarding || !settingsState.isEasynewsConnected) {
         OnboardingSettingsScreen(
             uiState = settingsState,
             isOnboardingMode = true,
             onTestAndSaveEasynews = { user, pass ->
-                settingsViewModel.testAndSaveEasynews(user, pass) {
-                    selectedTab = NavTab.HOME
-                }
+                settingsViewModel.testAndSaveEasynews(user, pass)
+            },
+            onFinishOnboarding = {
+                inOnboarding = false
+                selectedTab = NavTab.HOME
             },
             onDisconnectEasynews = settingsViewModel::disconnectEasynews,
             onStartTraktFlow = settingsViewModel::startTraktDeviceFlow,

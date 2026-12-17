@@ -1,0 +1,91 @@
+HOW TO INSTALL MATINEE ON AN AMAZON FIRE TV STICK
+==================================================
+
+There are two easy ways to install Matinee on a Fire TV Stick:
+  - OPTION A (Easiest, remote-only): Using the "Downloader" app on the Fire TV.
+  - OPTION B (From your Mac on the same Wi-Fi): Pushing the APK directly over ADB.
+
+
+--------------------------------------------------
+STEP 1: PREPARE THE FIRE TV STICK (ONE-TIME SETUP)
+--------------------------------------------------
+1. On the Fire TV home screen, go to:
+   Settings (gear icon) -> My Fire TV -> About
+2. Highlight the Fire TV Stick name at the top and click the center button
+   7 TIMES quickly until it says "No need, you are already a developer."
+3. Press Back once, then open:
+   Developer Options
+4. Turn ON:
+   - "ADB Debugging" (needed for Option B; optional for Option A)
+   - "Install unknown apps" (or "Apps from Unknown Sources" on older Fire OS)
+     -> If it shows a list of apps, enable it for "Downloader" after installing
+        Downloader in Option A.
+
+
+--------------------------------------------------
+OPTION A: INSTALL USING THE "DOWNLOADER" APP (EASIEST)
+--------------------------------------------------
+Best if you've uploaded matinee.apk to GitHub Releases.
+
+1. On the Fire TV, open the Search icon (magnifying glass) and search for:
+   Downloader (by AFTVnews)
+2. Install and open Downloader. Allow storage permissions if prompted.
+3. Make sure "Install unknown apps" is enabled for Downloader:
+   Settings -> My Fire TV -> Developer Options -> Install unknown apps -> Downloader -> ON
+4. Open Downloader, click the URL box, and enter:
+   https://github.com/EAGLESWhit/matinee/releases/latest/download/matinee.apk
+   (Tip: You can shorten this URL with bit.ly or aftvnews.com/downloader
+   so you only have to type a short code on the TV remote.)
+5. Press "Go". Once it finishes downloading, the Android installer will pop up.
+6. Select "Install", then "Done" (or "Open").
+7. You can delete the downloaded APK file inside Downloader afterward to save space.
+
+
+--------------------------------------------------
+OPTION B: INSTALL FROM YOUR MAC ON THE SAME WI-FI
+--------------------------------------------------
+Best if you're at his house with your laptop and haven't published a release yet.
+
+1. On the Fire TV, find its IP address:
+   Settings -> My Fire TV -> About -> Network -> note the "IP Address"
+   (example: 192.168.1.42)
+2. Make sure "ADB Debugging" is ON in Developer Options (Step 1).
+3. On your Mac (connected to the same Wi-Fi), open Terminal in the matinee
+   project folder and run:
+
+   export JAVA_HOME=/opt/homebrew/opt/openjdk@17
+   export PATH="/opt/homebrew/share/android-commandlinetools/platform-tools:$PATH"
+
+   adb connect 192.168.1.42:5555
+
+4. Look at the TV screen — a prompt will appear asking "Allow USB debugging?".
+   Check "Always allow from this computer" and click "OK".
+5. Build and install Matinee onto the Fire TV Stick:
+
+   ./gradlew installDebug
+
+   (Or to install a release APK you already built:)
+   adb install -r app/build/outputs/apk/release/app-release.apk
+
+6. Disconnect when finished:
+   adb disconnect 192.168.1.42:5555
+
+
+--------------------------------------------------
+STEP 2: FIRST-TIME SETUP IN MATINEE
+--------------------------------------------------
+1. Open Matinee from "Your Apps & Channels" (hold Home button -> Apps, or
+   move it to the front of the home row).
+2. Enter the Easynews Username and Password -> click "Test & Save Login".
+3. Scroll down to API Keys and enter the TMDB API Key -> click "Save TMDB Key"
+   (skip this if you already baked TMDB_API_KEY into local.properties before building).
+4. Optional: Connect Trakt.tv or add an MDBList API key if desired.
+5. Click "Continue to Matinee" and start watching!
+
+
+--------------------------------------------------
+FUTURE UPDATES
+--------------------------------------------------
+Once installed, Matinee checks GitHub Releases automatically on launch
+(or via Settings -> About Matinee -> "Check for Updates") and can download
+and install updates right on the Fire TV Stick.

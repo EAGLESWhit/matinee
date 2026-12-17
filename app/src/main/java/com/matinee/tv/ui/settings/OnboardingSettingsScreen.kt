@@ -48,6 +48,7 @@ fun OnboardingSettingsScreen(
     uiState: SettingsUiState,
     isOnboardingMode: Boolean,
     onTestAndSaveEasynews: (username: String, password: String) -> Unit,
+    onFinishOnboarding: (() -> Unit)? = null,
     onDisconnectEasynews: () -> Unit,
     onStartTraktFlow: () -> Unit,
     onCancelTraktFlow: () -> Unit,
@@ -112,7 +113,7 @@ fun OnboardingSettingsScreen(
             title = "Easynews Account",
             subtitle = "Required for streaming movies and TV shows from members.easynews.com"
         ) {
-            if (uiState.isEasynewsConnected && !isOnboardingMode) {
+            if (uiState.isEasynewsConnected) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -132,12 +133,33 @@ fun OnboardingSettingsScreen(
                                 modifier = Modifier.padding(top = 2.dp)
                             )
                         }
+                        uiState.easynewsMessage?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (uiState.isEasynewsError) {
+                                    MatineeColors.StatusError
+                                } else {
+                                    MatineeColors.StatusSuccess
+                                },
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
                     }
-                    MatineeButton(
-                        text = "Log Out",
-                        onClick = onDisconnectEasynews,
-                        isPrimary = false
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (isOnboardingMode && onFinishOnboarding != null) {
+                            MatineeButton(
+                                text = "Continue to Matinee",
+                                onClick = onFinishOnboarding,
+                                isPrimary = true
+                            )
+                        }
+                        MatineeButton(
+                            text = "Log Out",
+                            onClick = onDisconnectEasynews,
+                            isPrimary = false
+                        )
+                    }
                 }
             } else {
                 var username by remember { mutableStateOf("") }
@@ -578,7 +600,7 @@ private fun SettingsCard(
             color = MatineeColors.TextSecondary,
             modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
         )
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             content()
         }
     }

@@ -76,14 +76,14 @@ fun MatineeTopBar(
             Image(
                 painter = painterResource(id = R.drawable.matinee_projector),
                 contentDescription = "Matinee Projector",
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(38.dp),
                 contentScale = ContentScale.Fit
             )
             Spacer(modifier = Modifier.width(10.dp))
             Image(
                 painter = painterResource(id = R.drawable.matinee_wordmark),
                 contentDescription = "Matinee",
-                modifier = Modifier.height(26.dp),
+                modifier = Modifier.height(36.dp),
                 contentScale = ContentScale.Fit
             )
         }

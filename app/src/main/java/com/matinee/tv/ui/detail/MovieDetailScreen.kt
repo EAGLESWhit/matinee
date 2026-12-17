@@ -1,6 +1,8 @@
 package com.matinee.tv.ui.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -150,7 +152,8 @@ fun MovieDetailScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         MatineeButton(
-                            text = "← Back",
+                            text = "Back",
+                            leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
                             onClick = onBack,
                             isPrimary = false
                         )

@@ -239,12 +239,12 @@ fun ChooseSourceDialog(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 48.dp)
+                .padding(horizontal = 48.dp, vertical = 20.dp)
                 .widthIn(max = 760.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MatineeColors.SlateCard)
                 .border(1.5.dp, MatineeColors.HairlineBorder, RoundedCornerShape(16.dp))
-                .padding(28.dp)
+                .padding(24.dp)
         ) {
             Column {
                 Text(
@@ -413,7 +413,8 @@ fun ChooseSourceDialog(
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 320.dp),
+                                .weight(1f, fill = false)
+                                .heightIn(max = 260.dp),
                             contentPadding = PaddingValues(vertical = 4.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {

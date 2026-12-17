@@ -1,5 +1,7 @@
 package com.matinee.tv.ui.detail
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -38,7 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
@@ -147,7 +151,8 @@ fun TvDetailScreen(
                     item(key = "header") {
                         Column {
                             MatineeButton(
-                                text = "← Back",
+                                text = "Back",
+                                leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
                                 onClick = onBack,
                                 isPrimary = false
                             )
@@ -300,10 +305,15 @@ fun TvDetailScreen(
                     val epCode = "S%02dE%02d".format(ep.seasonNumber, ep.episodeNumber)
                     val epProgress = uiState.episodeProgress[ep.seasonNumber to ep.episodeNumber]
                         ?.progressPercent?.takeIf { it in 2f..85f }
-                    Dialog(onDismissRequest = { selectedEpisodeForActions = null }) {
+                    Dialog(
+                        onDismissRequest = { selectedEpisodeForActions = null },
+                        properties = DialogProperties(usePlatformDefaultWidth = false)
+                    ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 48.dp)
+                                .widthIn(max = 600.dp)
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(MatineeColors.SlateCard)
                                 .border(1.5.dp, MatineeColors.HairlineBorder, RoundedCornerShape(16.dp))

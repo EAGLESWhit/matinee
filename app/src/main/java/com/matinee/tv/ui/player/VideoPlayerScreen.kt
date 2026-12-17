@@ -120,7 +120,7 @@ fun VideoPlayerScreen(
             arrayListOf(
                 "--network-caching=2500",
                 "--file-caching=1500",
-                "--aout=opensles",
+                "--aout=android_audiotrack",
                 "--http-reconnect",
                 "--no-video-title-show",
                 "--no-stats"
