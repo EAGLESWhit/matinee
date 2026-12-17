@@ -1,0 +1,7 @@
+# Copy this file to local.properties and fill in your keys (never commit local.properties).
+TMDB_API_KEY=
+TRAKT_CLIENT_ID=
+TRAKT_CLIENT_SECRET=
+MDBLIST_API_KEY=
+LETTERBOXD_PROFILE_URL=https://boxd.it/16UQT
+UPDATE_MANIFEST_URL=https://github.com/EAGLESWhit/matinee/releases/latest/download/version.json
