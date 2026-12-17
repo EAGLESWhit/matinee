@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
+  "versionCode": 3,
+  "versionName": "1.0.2",
   "apkUrl": "https://github.com/EAGLESWhit/matinee/releases/latest/download/matinee.apk",
-  "releaseNotes": "Support Trakt PKCE apps without a Client Secret and simplify Trakt settings on TV."
+  "releaseNotes": "Fix Letterboxd review posters not loading after initial setup and speed up poster hydration."
 }

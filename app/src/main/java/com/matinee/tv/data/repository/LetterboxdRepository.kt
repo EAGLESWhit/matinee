@@ -8,6 +8,9 @@ import com.matinee.tv.data.local.db.LetterboxdRatingEntity
 import com.matinee.tv.data.remote.LetterboxdProfileResolver
 import com.matinee.tv.data.remote.TmdbApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -81,15 +84,22 @@ class LetterboxdRepository(
     private suspend fun hydrateMissingPosters() {
         if (credentialManager.getTmdbApiKey().isBlank()) return
         val missing = letterboxdRatingDao.getMissingPosters(limit = 25)
-        for (entry in missing) {
-            try {
-                val detail = tmdbApi.getMovieDetail(entry.tmdbId)
-                val path = detail.posterPath
-                if (!path.isNullOrBlank()) {
-                    letterboxdRatingDao.updatePosterPath(entry.tmdbId, path)
-                }
-            } catch (_: Exception) {
-                // Continue hydrating remaining items
+        if (missing.isEmpty()) return
+        coroutineScope {
+            missing.chunked(5).forEach { batch ->
+                batch.map { entry ->
+                    async {
+                        try {
+                            val detail = tmdbApi.getMovieDetail(entry.tmdbId)
+                            val path = detail.posterPath
+                            if (!path.isNullOrBlank()) {
+                                letterboxdRatingDao.updatePosterPath(entry.tmdbId, path)
+                            }
+                        } catch (_: Exception) {
+                            // Continue hydrating remaining items
+                        }
+                    }
+                }.awaitAll()
             }
         }
     }

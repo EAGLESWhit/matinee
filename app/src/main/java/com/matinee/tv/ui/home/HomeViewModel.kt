@@ -127,6 +127,9 @@ class HomeViewModel(
 
     fun loadHome() {
         viewModelScope.launch {
+            letterboxdRepository.refreshIfStale()
+        }
+        viewModelScope.launch {
             isLoading.value = true
             errorMessage.value = null
             tmdbRepository.loadHomeFeed()
