@@ -92,7 +92,7 @@ class TraktSyncRepository(
         userRatingDao.observeRating(mediaType.apiValue, tmdbId).map { it?.stars }
 
     suspend fun syncFromTraktIfConnected() = withContext(Dispatchers.IO) {
-        if (BuildConfig.TRAKT_CLIENT_ID.isBlank()) return@withContext
+        if (credentialManager.getTraktClientId().isBlank()) return@withContext
         val accessToken = credentialManager.getValidTraktAccessToken(traktAuthApi) ?: return@withContext
         val authHeader = "Bearer $accessToken"
 
@@ -303,7 +303,7 @@ class TraktSyncRepository(
     }
 
     private suspend fun hydrateMissingMetadata() {
-        if (BuildConfig.TMDB_API_KEY.isBlank()) return
+        if (credentialManager.getTmdbApiKey().isBlank()) return
         for (item in watchlistDao.getMissingPosters().take(20)) {
             runCatching {
                 if (item.mediaType == MediaType.MOVIE.apiValue) {
@@ -381,7 +381,7 @@ class TraktSyncRepository(
             nowAdded = true
         }
 
-        if (BuildConfig.TRAKT_CLIENT_ID.isNotBlank()) {
+        if (credentialManager.getTraktClientId().isNotBlank()) {
             val token = credentialManager.getValidTraktAccessToken(traktAuthApi)
             if (token != null) {
                 val payload = if (item.mediaType == MediaType.MOVIE) {
@@ -414,7 +414,7 @@ class TraktSyncRepository(
             )
         )
 
-        if (BuildConfig.TRAKT_CLIENT_ID.isNotBlank()) {
+        if (credentialManager.getTraktClientId().isNotBlank()) {
             val token = credentialManager.getValidTraktAccessToken(traktAuthApi)
             if (token != null) {
                 val traktScore = (clampedStars * 2).toInt().coerceIn(1, 10)
@@ -432,7 +432,7 @@ class TraktSyncRepository(
     suspend fun clearUserRating(mediaType: MediaType, tmdbId: Int) = withContext(Dispatchers.IO) {
         userRatingDao.delete(mediaType.apiValue, tmdbId)
 
-        if (BuildConfig.TRAKT_CLIENT_ID.isNotBlank()) {
+        if (credentialManager.getTraktClientId().isNotBlank()) {
             val token = credentialManager.getValidTraktAccessToken(traktAuthApi)
             if (token != null) {
                 val entry = TraktRatedSyncEntry(ids = TraktTmdbOnlyIds(tmdbId))
@@ -531,7 +531,7 @@ class TraktSyncRepository(
     ) = withContext(Dispatchers.IO) {
         val clamped = progressPercent.coerceIn(0f, 100f)
         if (action == ScrobbleAction.STOP && clamped < 1f) return@withContext
-        if (BuildConfig.TRAKT_CLIENT_ID.isBlank()) return@withContext
+        if (credentialManager.getTraktClientId().isBlank()) return@withContext
 
         val token = credentialManager.getValidTraktAccessToken(traktAuthApi) ?: return@withContext
         val authHeader = "Bearer $token"

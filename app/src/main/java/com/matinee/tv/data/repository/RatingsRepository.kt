@@ -1,6 +1,6 @@
 package com.matinee.tv.data.repository
 
-import com.matinee.tv.BuildConfig
+import com.matinee.tv.data.local.CredentialManager
 import com.matinee.tv.data.local.db.RatingsCacheDao
 import com.matinee.tv.data.local.db.RatingsCacheEntity
 import com.matinee.tv.data.model.ExternalRatings
@@ -13,7 +13,8 @@ import kotlin.math.roundToInt
 
 class RatingsRepository(
     private val mdbListApi: MdbListApi,
-    private val ratingsCacheDao: RatingsCacheDao
+    private val ratingsCacheDao: RatingsCacheDao,
+    private val credentialManager: CredentialManager
 ) {
     private val cacheTtlMs = TimeUnit.DAYS.toMillis(7)
 
@@ -26,7 +27,8 @@ class RatingsRepository(
                 return@withContext cached.toDomain()
             }
 
-            if (BuildConfig.MDBLIST_API_KEY.isBlank()) {
+            val apiKey = credentialManager.getMdbListApiKey()
+            if (apiKey.isBlank()) {
                 return@withContext cached?.toDomain()
             }
 
@@ -35,7 +37,7 @@ class RatingsRepository(
                 val response = mdbListApi.getRatings(
                     mediaType = mdbMediaType,
                     tmdbId = tmdbId,
-                    apiKey = BuildConfig.MDBLIST_API_KEY
+                    apiKey = apiKey
                 )
 
                 var rtCritic: Int? = null

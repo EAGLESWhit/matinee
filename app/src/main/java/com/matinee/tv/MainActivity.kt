@@ -156,6 +156,12 @@ private fun MatineeRoot(appContainer: AppContainer) {
             onDisconnectTrakt = settingsViewModel::disconnectTrakt,
             onToggleAutoEnglishAudio = settingsViewModel::setAutoSelectEnglishAudio,
             onToggleSubtitlesOff = settingsViewModel::setSubtitlesOffByDefault,
+            onSaveTmdbApiKey = settingsViewModel::saveTmdbApiKey,
+            onClearTmdbApiKey = settingsViewModel::clearTmdbApiKey,
+            onSaveTraktApiKeys = settingsViewModel::saveTraktApiKeys,
+            onClearTraktApiKeys = settingsViewModel::clearTraktApiKeys,
+            onSaveMdbListApiKey = settingsViewModel::saveMdbListApiKey,
+            onClearMdbListApiKey = settingsViewModel::clearMdbListApiKey,
             onCheckForUpdates = settingsViewModel::checkForUpdates
         )
         return
@@ -366,6 +372,12 @@ private fun MatineeRoot(appContainer: AppContainer) {
                     onDisconnectTrakt = settingsViewModel::disconnectTrakt,
                     onToggleAutoEnglishAudio = settingsViewModel::setAutoSelectEnglishAudio,
                     onToggleSubtitlesOff = settingsViewModel::setSubtitlesOffByDefault,
+                    onSaveTmdbApiKey = settingsViewModel::saveTmdbApiKey,
+                    onClearTmdbApiKey = settingsViewModel::clearTmdbApiKey,
+                    onSaveTraktApiKeys = settingsViewModel::saveTraktApiKeys,
+                    onClearTraktApiKeys = settingsViewModel::clearTraktApiKeys,
+                    onSaveMdbListApiKey = settingsViewModel::saveMdbListApiKey,
+                    onClearMdbListApiKey = settingsViewModel::clearMdbListApiKey,
                     onCheckForUpdates = settingsViewModel::checkForUpdates,
                     modifier = Modifier.weight(1f)
                 )

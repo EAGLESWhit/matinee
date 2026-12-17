@@ -4,11 +4,9 @@
 
 ---
 
-## 1. Configuration (`local.properties`)
+## 1. Configuration (In-App Settings or `local.properties`)
 
-All API keys, service client IDs, and release metadata are compiled into `BuildConfig` at build time from `local.properties` at the repository root (so end users never have to enter or manage API keys on their TV).
-
-Add the following entries to `/local.properties` (never commit `local.properties` to version control):
+API keys (**TMDB**, **Trakt**, and **MDBList**) can be entered directly in-app under **Settings → API Keys** (stored encrypted at rest via DataStore + Tink AES256-GCM), **or** pre-configured at build time in `local.properties` at the repository root as defaults (never commit `local.properties` to version control):
 
 ```properties
 # Required: The Movie Database (TMDB) v3 API key or v4 Read Access Token

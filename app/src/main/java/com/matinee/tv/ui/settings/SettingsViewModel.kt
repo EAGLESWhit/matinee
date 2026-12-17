@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.matinee.tv.AppContainer
 import com.matinee.tv.BuildConfig
+import com.matinee.tv.data.local.ApiKeysStatus
 import com.matinee.tv.data.local.PlaybackPreferences
 import com.matinee.tv.data.remote.model.TraktDeviceCodeRequest
 import com.matinee.tv.data.remote.model.TraktDeviceTokenRequest
@@ -40,6 +41,8 @@ data class SettingsUiState(
     val traktFlowState: TraktDeviceFlowState = TraktDeviceFlowState.Idle,
     val isDisconnectingTrakt: Boolean = false,
     val preferences: PlaybackPreferences = PlaybackPreferences(),
+    val apiKeysStatus: ApiKeysStatus = ApiKeysStatus(),
+    val apiKeysMessage: String? = null,
     val resolvedLetterboxdUsername: String? = null,
     val isResolvingLetterboxd: Boolean = false,
     val updateStatusMessage: String? = null
@@ -60,6 +63,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     private val resolvedLetterboxdUsername = MutableStateFlow<String?>(null)
     private val isResolvingLetterboxd = MutableStateFlow(false)
     private val updateStatusMessage = MutableStateFlow<String?>(null)
+    private val apiKeysMessage = MutableStateFlow<String?>(null)
 
     private var traktPollJob: Job? = null
 
@@ -70,7 +74,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         val isDisconnectingTrakt: Boolean,
         val resolvedLetterboxdUsername: String?,
         val isResolvingLetterboxd: Boolean,
-        val updateStatusMessage: String?
+        val updateStatusMessage: String?,
+        val apiKeysStatus: ApiKeysStatus = ApiKeysStatus(),
+        val apiKeysMessage: String? = null
     )
 
     private val transientFlow = combine(
@@ -90,15 +96,24 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             updateStatusMessage = updateStatusMessage.value
         )
     }.combine(
-        combine(isResolvingLetterboxd, updateStatusMessage) { resolving, updateMsg ->
-            resolving to updateMsg
+        combine(
+            isResolvingLetterboxd,
+            updateStatusMessage,
+            credentialManager.apiKeysStatusFlow,
+            apiKeysMessage
+        ) { resolving, updateMsg, keysStatus, keysMsg ->
+            Quad(resolving, updateMsg, keysStatus, keysMsg)
         }
     ) { base, extra ->
         base.copy(
             isResolvingLetterboxd = extra.first,
-            updateStatusMessage = extra.second
+            updateStatusMessage = extra.second,
+            apiKeysStatus = extra.third,
+            apiKeysMessage = extra.fourth
         )
     }
+
+    private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
     val uiState: StateFlow<SettingsUiState> = combine(
         credentialManager.hasEasynewsCredentialsFlow,
@@ -117,6 +132,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             traktFlowState = transient.traktFlowState,
             isDisconnectingTrakt = transient.isDisconnectingTrakt,
             preferences = prefs,
+            apiKeysStatus = transient.apiKeysStatus,
+            apiKeysMessage = transient.apiKeysMessage,
             resolvedLetterboxdUsername = transient.resolvedLetterboxdUsername,
             isResolvingLetterboxd = transient.isResolvingLetterboxd,
             updateStatusMessage = transient.updateStatusMessage
@@ -175,19 +192,21 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun startTraktDeviceFlow() {
-        if (BuildConfig.TRAKT_CLIENT_ID.isBlank() || BuildConfig.TRAKT_CLIENT_SECRET.isBlank()) {
-            traktFlowState.value = TraktDeviceFlowState.Error(
-                "Trakt API keys are not configured in this build."
-            )
-            return
-        }
-
         traktPollJob?.cancel()
         traktPollJob = viewModelScope.launch {
+            val clientId = credentialManager.getTraktClientId()
+            val clientSecret = credentialManager.getTraktClientSecret()
+            if (clientId.isBlank() || clientSecret.isBlank()) {
+                traktFlowState.value = TraktDeviceFlowState.Error(
+                    "Enter your Trakt Client ID and Client Secret in the API Keys section below first."
+                )
+                return@launch
+            }
+
             traktFlowState.value = TraktDeviceFlowState.RequestingCode
             try {
                 val codeResponse = traktAuthApi.requestDeviceCode(
-                    TraktDeviceCodeRequest(clientId = BuildConfig.TRAKT_CLIENT_ID)
+                    TraktDeviceCodeRequest(clientId = clientId)
                 )
                 if (!codeResponse.isSuccessful) {
                     traktFlowState.value = TraktDeviceFlowState.Error(
@@ -222,8 +241,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                         traktAuthApi.pollDeviceToken(
                             TraktDeviceTokenRequest(
                                 code = codeBody.deviceCode,
-                                clientId = BuildConfig.TRAKT_CLIENT_ID,
-                                clientSecret = BuildConfig.TRAKT_CLIENT_SECRET
+                                clientId = clientId,
+                                clientSecret = clientSecret
                             )
                         )
                     } catch (_: Exception) {
@@ -294,15 +313,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             isDisconnectingTrakt.value = true
             try {
                 val tokens = credentialManager.getTraktTokens()
+                val clientId = credentialManager.getTraktClientId()
+                val clientSecret = credentialManager.getTraktClientSecret()
                 if (tokens != null &&
-                    BuildConfig.TRAKT_CLIENT_ID.isNotBlank() &&
-                    BuildConfig.TRAKT_CLIENT_SECRET.isNotBlank()
+                    clientId.isNotBlank() &&
+                    clientSecret.isNotBlank()
                 ) {
                     traktAuthApi.revokeToken(
                         TraktRevokeRequest(
                             token = tokens.accessToken,
-                            clientId = BuildConfig.TRAKT_CLIENT_ID,
-                            clientSecret = BuildConfig.TRAKT_CLIENT_SECRET
+                            clientId = clientId,
+                            clientSecret = clientSecret
                         )
                     )
                 }
@@ -325,6 +346,52 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setSubtitlesOffByDefault(enabled: Boolean) {
         viewModelScope.launch {
             credentialManager.setSubtitlesOffByDefault(enabled)
+        }
+    }
+
+    fun saveTmdbApiKey(apiKey: String) {
+        viewModelScope.launch {
+            credentialManager.saveTmdbApiKey(apiKey)
+            apiKeysMessage.value = if (apiKey.isBlank()) "TMDB API key cleared." else "TMDB API key saved."
+        }
+    }
+
+    fun clearTmdbApiKey() {
+        viewModelScope.launch {
+            credentialManager.clearTmdbApiKey()
+            apiKeysMessage.value = "TMDB API key cleared."
+        }
+    }
+
+    fun saveTraktApiKeys(clientId: String, clientSecret: String) {
+        viewModelScope.launch {
+            if (clientId.isBlank() || clientSecret.isBlank()) {
+                apiKeysMessage.value = "Enter both Trakt Client ID and Client Secret."
+                return@launch
+            }
+            credentialManager.saveTraktApiKeys(clientId, clientSecret)
+            apiKeysMessage.value = "Trakt API keys saved."
+        }
+    }
+
+    fun clearTraktApiKeys() {
+        viewModelScope.launch {
+            credentialManager.clearTraktApiKeys()
+            apiKeysMessage.value = "Trakt API keys cleared."
+        }
+    }
+
+    fun saveMdbListApiKey(apiKey: String) {
+        viewModelScope.launch {
+            credentialManager.saveMdbListApiKey(apiKey)
+            apiKeysMessage.value = if (apiKey.isBlank()) "MDBList API key cleared." else "MDBList API key saved."
+        }
+    }
+
+    fun clearMdbListApiKey() {
+        viewModelScope.launch {
+            credentialManager.clearMdbListApiKey()
+            apiKeysMessage.value = "MDBList API key cleared."
         }
     }
 

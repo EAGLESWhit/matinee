@@ -1,6 +1,6 @@
 package com.matinee.tv.data.repository
 
-import com.matinee.tv.BuildConfig
+import com.matinee.tv.data.local.CredentialManager
 import com.matinee.tv.data.model.EpisodeItem
 import com.matinee.tv.data.model.GenreOption
 import com.matinee.tv.data.model.MediaItem
@@ -31,15 +31,18 @@ data class HomeFeedData(
     val appleTvHighlights: List<MediaItem> = emptyList()
 )
 
-class TmdbRepository(private val tmdbApi: TmdbApi) {
+class TmdbRepository(
+    private val tmdbApi: TmdbApi,
+    private val credentialManager: CredentialManager
+) {
 
     val hasApiKey: Boolean
-        get() = BuildConfig.TMDB_API_KEY.isNotBlank()
+        get() = credentialManager.getTmdbApiKeySync().isNotBlank()
 
     suspend fun loadHomeFeed(): Result<HomeFeedData> = withContext(Dispatchers.IO) {
         if (!hasApiKey) {
             return@withContext Result.failure(
-                IllegalStateException("TMDB API key is missing in local.properties.")
+                IllegalStateException("TMDB API key is missing. Add it in Settings.")
             )
         }
         try {

@@ -54,6 +54,12 @@ fun OnboardingSettingsScreen(
     onDisconnectTrakt: () -> Unit,
     onToggleAutoEnglishAudio: (Boolean) -> Unit,
     onToggleSubtitlesOff: (Boolean) -> Unit,
+    onSaveTmdbApiKey: (String) -> Unit,
+    onClearTmdbApiKey: () -> Unit,
+    onSaveTraktApiKeys: (clientId: String, clientSecret: String) -> Unit,
+    onClearTraktApiKeys: () -> Unit,
+    onSaveMdbListApiKey: (String) -> Unit,
+    onClearMdbListApiKey: () -> Unit,
     onCheckForUpdates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -312,7 +318,154 @@ fun OnboardingSettingsScreen(
             }
         }
 
-        // Section 3: Playback Preferences
+        // Section 3: API Keys (TMDB, Trakt, MDBList)
+        SettingsCard(
+            title = "API Keys",
+            subtitle = "Enter your own TMDB, Trakt, and MDBList keys. Stored encrypted locally on this device."
+        ) {
+            var tmdbInput by remember { mutableStateOf("") }
+            var traktIdInput by remember { mutableStateOf("") }
+            var traktSecretInput by remember { mutableStateOf("") }
+            var mdbListInput by remember { mutableStateOf("") }
+
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                // TMDB
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (uiState.apiKeysStatus.hasTmdbKey) {
+                            "TMDB API Key — Configured"
+                        } else {
+                            "TMDB API Key — Not configured"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (uiState.apiKeysStatus.hasTmdbKey) MatineeColors.StatusSuccess else MatineeColors.AntiqueGold
+                    )
+                    MatineeTextField(
+                        value = tmdbInput,
+                        onValueChange = { tmdbInput = it },
+                        label = "TMDB API Key or Read Access Token",
+                        placeholder = "Paste TMDB v3 key or v4 token",
+                        isPassword = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MatineeButton(
+                            text = "Save TMDB Key",
+                            onClick = {
+                                onSaveTmdbApiKey(tmdbInput)
+                                tmdbInput = ""
+                            },
+                            isPrimary = false
+                        )
+                        if (uiState.apiKeysStatus.hasTmdbKey) {
+                            MatineeButton(
+                                text = "Clear",
+                                onClick = onClearTmdbApiKey,
+                                isPrimary = false
+                            )
+                        }
+                    }
+                }
+
+                // Trakt
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (uiState.apiKeysStatus.hasTraktKeys) {
+                            "Trakt API Keys — Configured"
+                        } else {
+                            "Trakt API Keys — Not configured (Optional)"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (uiState.apiKeysStatus.hasTraktKeys) MatineeColors.StatusSuccess else MatineeColors.TextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        MatineeTextField(
+                            value = traktIdInput,
+                            onValueChange = { traktIdInput = it },
+                            label = "Trakt Client ID",
+                            placeholder = "Paste Trakt Client ID",
+                            isPassword = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MatineeTextField(
+                            value = traktSecretInput,
+                            onValueChange = { traktSecretInput = it },
+                            label = "Trakt Client Secret",
+                            placeholder = "Paste Trakt Client Secret",
+                            isPassword = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MatineeButton(
+                            text = "Save Trakt Keys",
+                            onClick = {
+                                onSaveTraktApiKeys(traktIdInput, traktSecretInput)
+                                traktIdInput = ""
+                                traktSecretInput = ""
+                            },
+                            isPrimary = false
+                        )
+                        if (uiState.apiKeysStatus.hasTraktKeys) {
+                            MatineeButton(
+                                text = "Clear",
+                                onClick = onClearTraktApiKeys,
+                                isPrimary = false
+                            )
+                        }
+                    }
+                }
+
+                // MDBList
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (uiState.apiKeysStatus.hasMdbListKey) {
+                            "MDBList API Key — Configured"
+                        } else {
+                            "MDBList API Key — Not configured (Optional)"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (uiState.apiKeysStatus.hasMdbListKey) MatineeColors.StatusSuccess else MatineeColors.TextSecondary
+                    )
+                    MatineeTextField(
+                        value = mdbListInput,
+                        onValueChange = { mdbListInput = it },
+                        label = "MDBList API Key",
+                        placeholder = "Paste MDBList API key for Rotten Tomatoes & Letterboxd scores",
+                        isPassword = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MatineeButton(
+                            text = "Save MDBList Key",
+                            onClick = {
+                                onSaveMdbListApiKey(mdbListInput)
+                                mdbListInput = ""
+                            },
+                            isPrimary = false
+                        )
+                        if (uiState.apiKeysStatus.hasMdbListKey) {
+                            MatineeButton(
+                                text = "Clear",
+                                onClick = onClearMdbListApiKey,
+                                isPrimary = false
+                            )
+                        }
+                    }
+                }
+
+                uiState.apiKeysMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MatineeColors.AntiqueGold
+                    )
+                }
+            }
+        }
+
+        // Section 4: Playback Preferences
         SettingsCard(
             title = "Playback Preferences",
             subtitle = "Defaults applied automatically when starting a movie or episode."

@@ -1,6 +1,5 @@
 package com.matinee.tv.data.remote
 
-import com.matinee.tv.BuildConfig
 import com.matinee.tv.data.remote.model.TraktLastActivitiesDto
 import com.matinee.tv.data.remote.model.TraktPlaybackDto
 import com.matinee.tv.data.remote.model.TraktRatedItemDto
@@ -23,112 +22,82 @@ interface TraktApi {
     @Headers("trakt-api-version: 2")
     @GET("sync/last_activities")
     suspend fun getLastActivities(
-        @Header("Authorization") authHeader: String,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<TraktLastActivitiesDto>
+        @Header("Authorization") authHeader: String    ): Response<TraktLastActivitiesDto>
 
     @Headers("trakt-api-version: 2")
     @GET("sync/playback")
     suspend fun getPlayback(
-        @Header("Authorization") authHeader: String,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<List<TraktPlaybackDto>>
+        @Header("Authorization") authHeader: String    ): Response<List<TraktPlaybackDto>>
 
     @Headers("trakt-api-version: 2")
     @GET("sync/watched/movies")
     suspend fun getWatchedMovies(
-        @Header("Authorization") authHeader: String,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<List<TraktWatchedMovieDto>>
+        @Header("Authorization") authHeader: String    ): Response<List<TraktWatchedMovieDto>>
 
     @Headers("trakt-api-version: 2")
     @GET("sync/watched/shows")
     suspend fun getWatchedShows(
-        @Header("Authorization") authHeader: String,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<List<TraktWatchedShowDto>>
+        @Header("Authorization") authHeader: String    ): Response<List<TraktWatchedShowDto>>
 
     @Headers("trakt-api-version: 2")
     @GET("sync/ratings/movies")
     suspend fun getMovieRatings(
-        @Header("Authorization") authHeader: String,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<List<TraktRatedItemDto>>
+        @Header("Authorization") authHeader: String    ): Response<List<TraktRatedItemDto>>
 
     @Headers("trakt-api-version: 2")
     @GET("sync/ratings/shows")
     suspend fun getShowRatings(
-        @Header("Authorization") authHeader: String,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<List<TraktRatedItemDto>>
+        @Header("Authorization") authHeader: String    ): Response<List<TraktRatedItemDto>>
 
     @Headers("trakt-api-version: 2")
     @GET("sync/watchlist/movies")
     suspend fun getMovieWatchlist(
-        @Header("Authorization") authHeader: String,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<List<TraktWatchlistEntryDto>>
+        @Header("Authorization") authHeader: String    ): Response<List<TraktWatchlistEntryDto>>
 
     @Headers("trakt-api-version: 2")
     @GET("sync/watchlist/shows")
     suspend fun getShowWatchlist(
-        @Header("Authorization") authHeader: String,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<List<TraktWatchlistEntryDto>>
+        @Header("Authorization") authHeader: String    ): Response<List<TraktWatchlistEntryDto>>
 
     @Headers("trakt-api-version: 2")
     @POST("sync/watchlist")
     suspend fun addToWatchlist(
         @Header("Authorization") authHeader: String,
-        @Body request: TraktWatchlistMutationRequest,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<ResponseBody>
+        @Body request: TraktWatchlistMutationRequest    ): Response<ResponseBody>
 
     @Headers("trakt-api-version: 2")
     @POST("sync/watchlist/remove")
     suspend fun removeFromWatchlist(
         @Header("Authorization") authHeader: String,
-        @Body request: TraktWatchlistMutationRequest,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<ResponseBody>
+        @Body request: TraktWatchlistMutationRequest    ): Response<ResponseBody>
 
     @Headers("trakt-api-version: 2")
     @POST("sync/ratings")
     suspend fun addRatings(
         @Header("Authorization") authHeader: String,
-        @Body request: TraktRatingsMutationRequest,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<ResponseBody>
+        @Body request: TraktRatingsMutationRequest    ): Response<ResponseBody>
 
     @Headers("trakt-api-version: 2")
     @POST("sync/ratings/remove")
     suspend fun removeRatings(
         @Header("Authorization") authHeader: String,
-        @Body request: TraktRatingsMutationRequest,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<ResponseBody>
+        @Body request: TraktRatingsMutationRequest    ): Response<ResponseBody>
 
     @Headers("trakt-api-version: 2")
     @POST("scrobble/start")
     suspend fun scrobbleStart(
         @Header("Authorization") authHeader: String,
-        @Body request: TraktScrobbleRequest,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<ResponseBody>
+        @Body request: TraktScrobbleRequest    ): Response<ResponseBody>
 
     @Headers("trakt-api-version: 2")
     @POST("scrobble/pause")
     suspend fun scrobblePause(
         @Header("Authorization") authHeader: String,
-        @Body request: TraktScrobbleRequest,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<ResponseBody>
+        @Body request: TraktScrobbleRequest    ): Response<ResponseBody>
 
     @Headers("trakt-api-version: 2")
     @POST("scrobble/stop")
     suspend fun scrobbleStop(
         @Header("Authorization") authHeader: String,
-        @Body request: TraktScrobbleRequest,
-        @Header("trakt-api-key") clientId: String = BuildConfig.TRAKT_CLIENT_ID
-    ): Response<ResponseBody>
+        @Body request: TraktScrobbleRequest    ): Response<ResponseBody>
 }

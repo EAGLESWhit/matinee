@@ -79,7 +79,7 @@ class LetterboxdRepository(
     }
 
     private suspend fun hydrateMissingPosters() {
-        if (BuildConfig.TMDB_API_KEY.isBlank()) return
+        if (credentialManager.getTmdbApiKey().isBlank()) return
         val missing = letterboxdRatingDao.getMissingPosters(limit = 25)
         for (entry in missing) {
             try {

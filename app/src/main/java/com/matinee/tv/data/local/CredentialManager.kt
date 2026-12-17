@@ -16,9 +16,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 
 private val Context.matineeDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "matinee_secure_store"
@@ -42,6 +44,12 @@ data class PlaybackPreferences(
     val letterboxdProfileUrl: String = BuildConfig.LETTERBOXD_PROFILE_URL
 )
 
+data class ApiKeysStatus(
+    val hasTmdbKey: Boolean = false,
+    val hasTraktKeys: Boolean = false,
+    val hasMdbListKey: Boolean = false
+)
+
 /**
  * Manages encrypted Easynews credentials, encrypted Trakt OAuth tokens,
  * and playback/ratings preferences using Jetpack DataStore + Google Tink.
@@ -51,10 +59,17 @@ class CredentialManager(private val context: Context) {
     private val tink = TinkAeadProvider(context.applicationContext)
     private val dataStore = context.applicationContext.matineeDataStore
     private val traktRefreshMutex = Mutex()
+    private val cachedTmdbKey = AtomicReference<String?>(null)
+    private val cachedTraktClientId = AtomicReference<String?>(null)
 
     private object Keys {
         val EASYNEWS_USER = stringPreferencesKey("enc_easynews_user")
         val EASYNEWS_PASS = stringPreferencesKey("enc_easynews_pass")
+
+        val TMDB_API_KEY = stringPreferencesKey("enc_tmdb_api_key")
+        val TRAKT_CLIENT_ID = stringPreferencesKey("enc_trakt_client_id")
+        val TRAKT_CLIENT_SECRET = stringPreferencesKey("enc_trakt_client_secret")
+        val MDBLIST_API_KEY = stringPreferencesKey("enc_mdblist_api_key")
 
         val TRAKT_ACCESS_TOKEN = stringPreferencesKey("enc_trakt_access_token")
         val TRAKT_REFRESH_TOKEN = stringPreferencesKey("enc_trakt_refresh_token")
@@ -88,6 +103,110 @@ class CredentialManager(private val context: Context) {
     val hasTraktTokensFlow: Flow<Boolean> = safeData.map { prefs ->
         !prefs[Keys.TRAKT_ACCESS_TOKEN].isNullOrBlank() &&
             !prefs[Keys.TRAKT_REFRESH_TOKEN].isNullOrBlank()
+    }
+
+    val apiKeysStatusFlow: Flow<ApiKeysStatus> = safeData.map { prefs ->
+        val hasTmdb = !prefs[Keys.TMDB_API_KEY].isNullOrBlank() || BuildConfig.TMDB_API_KEY.isNotBlank()
+        val hasTrakt = (!prefs[Keys.TRAKT_CLIENT_ID].isNullOrBlank() && !prefs[Keys.TRAKT_CLIENT_SECRET].isNullOrBlank()) ||
+            (BuildConfig.TRAKT_CLIENT_ID.isNotBlank() && BuildConfig.TRAKT_CLIENT_SECRET.isNotBlank())
+        val hasMdbList = !prefs[Keys.MDBLIST_API_KEY].isNullOrBlank() || BuildConfig.MDBLIST_API_KEY.isNotBlank()
+        ApiKeysStatus(
+            hasTmdbKey = hasTmdb,
+            hasTraktKeys = hasTrakt,
+            hasMdbListKey = hasMdbList
+        )
+    }
+
+    suspend fun saveTmdbApiKey(apiKey: String) {
+        val trimmed = apiKey.trim()
+        if (trimmed.isBlank()) {
+            clearTmdbApiKey()
+            return
+        }
+        val enc = tink.encrypt(trimmed)
+        dataStore.edit { prefs -> prefs[Keys.TMDB_API_KEY] = enc }
+        cachedTmdbKey.set(trimmed)
+    }
+
+    suspend fun clearTmdbApiKey() {
+        dataStore.edit { prefs -> prefs.remove(Keys.TMDB_API_KEY) }
+        cachedTmdbKey.set(BuildConfig.TMDB_API_KEY.trim())
+    }
+
+    suspend fun getTmdbApiKey(): String {
+        val prefs = safeData.first()
+        val decrypted = prefs[Keys.TMDB_API_KEY]?.let { tink.decrypt(it) }?.trim()
+        val resolved = decrypted?.takeIf { it.isNotBlank() } ?: BuildConfig.TMDB_API_KEY.trim()
+        cachedTmdbKey.set(resolved)
+        return resolved
+    }
+
+    fun getTmdbApiKeySync(): String {
+        cachedTmdbKey.get()?.let { return it }
+        return runBlocking { getTmdbApiKey() }
+    }
+
+    suspend fun saveTraktApiKeys(clientId: String, clientSecret: String) {
+        val trimmedId = clientId.trim()
+        val trimmedSecret = clientSecret.trim()
+        if (trimmedId.isBlank() || trimmedSecret.isBlank()) {
+            clearTraktApiKeys()
+            return
+        }
+        val encId = tink.encrypt(trimmedId)
+        val encSecret = tink.encrypt(trimmedSecret)
+        dataStore.edit { prefs ->
+            prefs[Keys.TRAKT_CLIENT_ID] = encId
+            prefs[Keys.TRAKT_CLIENT_SECRET] = encSecret
+        }
+        cachedTraktClientId.set(trimmedId)
+    }
+
+    suspend fun clearTraktApiKeys() {
+        dataStore.edit { prefs ->
+            prefs.remove(Keys.TRAKT_CLIENT_ID)
+            prefs.remove(Keys.TRAKT_CLIENT_SECRET)
+        }
+        cachedTraktClientId.set(BuildConfig.TRAKT_CLIENT_ID.trim())
+    }
+
+    suspend fun getTraktClientId(): String {
+        val prefs = safeData.first()
+        val decrypted = prefs[Keys.TRAKT_CLIENT_ID]?.let { tink.decrypt(it) }?.trim()
+        val resolved = decrypted?.takeIf { it.isNotBlank() } ?: BuildConfig.TRAKT_CLIENT_ID.trim()
+        cachedTraktClientId.set(resolved)
+        return resolved
+    }
+
+    fun getTraktClientIdSync(): String {
+        cachedTraktClientId.get()?.let { return it }
+        return runBlocking { getTraktClientId() }
+    }
+
+    suspend fun getTraktClientSecret(): String {
+        val prefs = safeData.first()
+        val decrypted = prefs[Keys.TRAKT_CLIENT_SECRET]?.let { tink.decrypt(it) }?.trim()
+        return decrypted?.takeIf { it.isNotBlank() } ?: BuildConfig.TRAKT_CLIENT_SECRET.trim()
+    }
+
+    suspend fun saveMdbListApiKey(apiKey: String) {
+        val trimmed = apiKey.trim()
+        if (trimmed.isBlank()) {
+            clearMdbListApiKey()
+            return
+        }
+        val enc = tink.encrypt(trimmed)
+        dataStore.edit { prefs -> prefs[Keys.MDBLIST_API_KEY] = enc }
+    }
+
+    suspend fun clearMdbListApiKey() {
+        dataStore.edit { prefs -> prefs.remove(Keys.MDBLIST_API_KEY) }
+    }
+
+    suspend fun getMdbListApiKey(): String {
+        val prefs = safeData.first()
+        val decrypted = prefs[Keys.MDBLIST_API_KEY]?.let { tink.decrypt(it) }?.trim()
+        return decrypted?.takeIf { it.isNotBlank() } ?: BuildConfig.MDBLIST_API_KEY.trim()
     }
 
     val playbackPreferencesFlow: Flow<PlaybackPreferences> = safeData.map { prefs ->
@@ -185,7 +304,9 @@ class CredentialManager(private val context: Context) {
                 return@withLock latest.accessToken
             }
 
-            if (BuildConfig.TRAKT_CLIENT_ID.isBlank() || BuildConfig.TRAKT_CLIENT_SECRET.isBlank()) {
+            val clientId = getTraktClientId()
+            val clientSecret = getTraktClientSecret()
+            if (clientId.isBlank() || clientSecret.isBlank()) {
                 return@withLock null
             }
 
@@ -193,8 +314,8 @@ class CredentialManager(private val context: Context) {
                 val response = traktAuthApi.refreshToken(
                     TraktRefreshTokenRequest(
                         refreshToken = latest.refreshToken,
-                        clientId = BuildConfig.TRAKT_CLIENT_ID,
-                        clientSecret = BuildConfig.TRAKT_CLIENT_SECRET
+                        clientId = clientId,
+                        clientSecret = clientSecret
                     )
                 )
                 if (response.isSuccessful) {
