@@ -347,7 +347,6 @@ fun OnboardingSettingsScreen(
         ) {
             var tmdbInput by remember { mutableStateOf("") }
             var traktIdInput by remember { mutableStateOf("") }
-            var traktSecretInput by remember { mutableStateOf("") }
             var mdbListInput by remember { mutableStateOf("") }
 
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -392,41 +391,26 @@ fun OnboardingSettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = if (uiState.apiKeysStatus.hasTraktKeys) {
-                            "Trakt API Keys — Configured"
+                            "Trakt Client ID — Configured"
                         } else {
-                            "Trakt API Keys — Not configured (Optional)"
+                            "Trakt Client ID — Not configured (Optional)"
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = if (uiState.apiKeysStatus.hasTraktKeys) MatineeColors.StatusSuccess else MatineeColors.TextSecondary
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        MatineeTextField(
-                            value = traktIdInput,
-                            onValueChange = { traktIdInput = it },
-                            label = "Trakt Client ID",
-                            placeholder = "Paste Trakt Client ID",
-                            isPassword = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        MatineeTextField(
-                            value = traktSecretInput,
-                            onValueChange = { traktSecretInput = it },
-                            label = "Trakt Client Secret",
-                            placeholder = "Paste Trakt Client Secret",
-                            isPassword = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    MatineeTextField(
+                        value = traktIdInput,
+                        onValueChange = { traktIdInput = it },
+                        label = "Trakt Client ID",
+                        placeholder = "Paste Trakt Client ID",
+                        isPassword = true
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         MatineeButton(
-                            text = "Save Trakt Keys",
+                            text = "Save Trakt Client ID",
                             onClick = {
-                                onSaveTraktApiKeys(traktIdInput, traktSecretInput)
+                                onSaveTraktApiKeys(traktIdInput, "")
                                 traktIdInput = ""
-                                traktSecretInput = ""
                             },
                             isPrimary = false
                         )

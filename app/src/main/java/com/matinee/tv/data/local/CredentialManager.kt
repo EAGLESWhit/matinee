@@ -107,8 +107,7 @@ class CredentialManager(private val context: Context) {
 
     val apiKeysStatusFlow: Flow<ApiKeysStatus> = safeData.map { prefs ->
         val hasTmdb = !prefs[Keys.TMDB_API_KEY].isNullOrBlank() || BuildConfig.TMDB_API_KEY.isNotBlank()
-        val hasTrakt = (!prefs[Keys.TRAKT_CLIENT_ID].isNullOrBlank() && !prefs[Keys.TRAKT_CLIENT_SECRET].isNullOrBlank()) ||
-            (BuildConfig.TRAKT_CLIENT_ID.isNotBlank() && BuildConfig.TRAKT_CLIENT_SECRET.isNotBlank())
+        val hasTrakt = !prefs[Keys.TRAKT_CLIENT_ID].isNullOrBlank() || BuildConfig.TRAKT_CLIENT_ID.isNotBlank()
         val hasMdbList = !prefs[Keys.MDBLIST_API_KEY].isNullOrBlank() || BuildConfig.MDBLIST_API_KEY.isNotBlank()
         ApiKeysStatus(
             hasTmdbKey = hasTmdb,
@@ -146,18 +145,22 @@ class CredentialManager(private val context: Context) {
         return runBlocking { getTmdbApiKey() }
     }
 
-    suspend fun saveTraktApiKeys(clientId: String, clientSecret: String) {
+    suspend fun saveTraktApiKeys(clientId: String, clientSecret: String = "") {
         val trimmedId = clientId.trim()
         val trimmedSecret = clientSecret.trim()
-        if (trimmedId.isBlank() || trimmedSecret.isBlank()) {
+        if (trimmedId.isBlank()) {
             clearTraktApiKeys()
             return
         }
         val encId = tink.encrypt(trimmedId)
-        val encSecret = tink.encrypt(trimmedSecret)
+        val encSecret = trimmedSecret.takeIf { it.isNotBlank() }?.let { tink.encrypt(it) }
         dataStore.edit { prefs ->
             prefs[Keys.TRAKT_CLIENT_ID] = encId
-            prefs[Keys.TRAKT_CLIENT_SECRET] = encSecret
+            if (encSecret != null) {
+                prefs[Keys.TRAKT_CLIENT_SECRET] = encSecret
+            } else {
+                prefs.remove(Keys.TRAKT_CLIENT_SECRET)
+            }
         }
         cachedTraktClientId.set(trimmedId)
     }
@@ -305,8 +308,8 @@ class CredentialManager(private val context: Context) {
             }
 
             val clientId = getTraktClientId()
-            val clientSecret = getTraktClientSecret()
-            if (clientId.isBlank() || clientSecret.isBlank()) {
+            val clientSecret = getTraktClientSecret().ifBlank { null }
+            if (clientId.isBlank()) {
                 return@withLock null
             }
 

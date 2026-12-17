@@ -17,13 +17,13 @@ data class TraktDeviceCodeResponse(
 data class TraktDeviceTokenRequest(
     @SerializedName("code") val code: String,
     @SerializedName("client_id") val clientId: String,
-    @SerializedName("client_secret") val clientSecret: String
+    @SerializedName("client_secret") val clientSecret: String? = null
 )
 
 data class TraktRefreshTokenRequest(
     @SerializedName("refresh_token") val refreshToken: String,
     @SerializedName("client_id") val clientId: String,
-    @SerializedName("client_secret") val clientSecret: String,
+    @SerializedName("client_secret") val clientSecret: String? = null,
     @SerializedName("redirect_uri") val redirectUri: String = "urn:ietf:wg:oauth:2.0:oob",
     @SerializedName("grant_type") val grantType: String = "refresh_token"
 )
@@ -40,5 +40,5 @@ data class TraktTokenResponse(
 data class TraktRevokeRequest(
     @SerializedName("token") val token: String,
     @SerializedName("client_id") val clientId: String,
-    @SerializedName("client_secret") val clientSecret: String
+    @SerializedName("client_secret") val clientSecret: String? = null
 )

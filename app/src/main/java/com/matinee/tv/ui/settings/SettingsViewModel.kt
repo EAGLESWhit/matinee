@@ -195,10 +195,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         traktPollJob?.cancel()
         traktPollJob = viewModelScope.launch {
             val clientId = credentialManager.getTraktClientId()
-            val clientSecret = credentialManager.getTraktClientSecret()
-            if (clientId.isBlank() || clientSecret.isBlank()) {
+            val clientSecret = credentialManager.getTraktClientSecret().ifBlank { null }
+            if (clientId.isBlank()) {
                 traktFlowState.value = TraktDeviceFlowState.Error(
-                    "Enter your Trakt Client ID and Client Secret in the API Keys section below first."
+                    "Enter your Trakt Client ID in the API Keys section below first."
                 )
                 return@launch
             }
@@ -314,11 +314,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             try {
                 val tokens = credentialManager.getTraktTokens()
                 val clientId = credentialManager.getTraktClientId()
-                val clientSecret = credentialManager.getTraktClientSecret()
-                if (tokens != null &&
-                    clientId.isNotBlank() &&
-                    clientSecret.isNotBlank()
-                ) {
+                val clientSecret = credentialManager.getTraktClientSecret().ifBlank { null }
+                if (tokens != null && clientId.isNotBlank()) {
                     traktAuthApi.revokeToken(
                         TraktRevokeRequest(
                             token = tokens.accessToken,
@@ -365,8 +362,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun saveTraktApiKeys(clientId: String, clientSecret: String) {
         viewModelScope.launch {
-            if (clientId.isBlank() || clientSecret.isBlank()) {
-                apiKeysMessage.value = "Enter both Trakt Client ID and Client Secret."
+            if (clientId.isBlank()) {
+                apiKeysMessage.value = "Enter your Trakt Client ID."
                 return@launch
             }
             credentialManager.saveTraktApiKeys(clientId, clientSecret)
